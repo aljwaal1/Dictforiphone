@@ -1,11 +1,52 @@
-const CACHE='qamoosi-pwa-v18';
-const PREFIX='qamoosi-pwa-';
-const ASSETS=['./','./index.html','./styles.css?v=17','./excel-import.css?v=17','./backup-tools.css?v=17','./app.js?v=17','./v2-learning.js?v=17','./excel-import-v14.js?v=17','./backup-tools.js?v=17','./import-refresh.js?v=17','./ios-fixes.js?v=17','./sentence-display-v15.js?v=17','./manifest.webmanifest','./assets/data/words.json','./icons/icon-192.svg','./icons/icon-512.svg'];
-self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(PREFIX)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
-self.addEventListener('fetch',e=>{
-  if(e.request.method!=='GET') return;
-  const u=new URL(e.request.url);
-  if(u.pathname.includes('/Dictforiphone/jordan/')) return;
-  e.respondWith(fetch(e.request,{cache:'no-store'}).then(r=>{const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));return r}).catch(()=>caches.match(e.request).then(r=>r||caches.match('./index.html'))));
+const CACHE = 'qamoosi-pwa-v19';
+const PREFIX = 'qamoosi-pwa-';
+const HOME = new URL('./index.html', self.registration.scope);
+const JORDAN = new URL('./jordan/', self.registration.scope);
+
+// Match the actual index.html URLs, including their query strings. The first
+// visit loads the page before the worker controls it.
+const ASSETS = [
+  './', './index.html', './manifest.webmanifest', './assets/data/words.json',
+  './icons/icon-192.svg', './icons/icon-512.svg',
+  './styles.css?v=16', './excel-import.css?v=16', './backup-tools.css?v=16',
+  './qamoosi-v340-crossplatform.css?v=340',
+  './app.js?v=16', './v2-learning.js?v=16', './excel-import-v14.js?v=16',
+  './backup-tools.js?v=16', './import-refresh.js?v=16', './ios-fixes.js?v=16',
+  './sentence-display-v15.js?v=16', './qamoosi-v340-crossplatform.js?v=340',
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS))
+    .then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(keys =>
+    Promise.all(keys.filter(key => key.startsWith(PREFIX) && key !== CACHE)
+      .map(key => caches.delete(key)))).then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', event => {
+  const {request} = event;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== HOME.origin ||
+      url.pathname.startsWith(JORDAN.pathname)) return;
+
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    try {
+      const response = await fetch(request, {cache: 'no-store'});
+      if (response.ok) {
+        try { await cache.put(request, response.clone()); }
+        catch (_) { /* A quota failure must not hide a valid online response. */ }
+      }
+      return response;
+    } catch (_) {
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      // Returning HTML to <script> previously caused "Unexpected token '<'".
+      return (request.mode === 'navigate' && await cache.match(HOME.href)) ||
+        Response.error();
+    }
+  })());
 });
