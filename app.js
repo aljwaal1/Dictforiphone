@@ -113,21 +113,60 @@ function home(){
   </div>`);
 }
 function tile(goTo, icon, title, sub){ return `<button class="tile" data-go="${goTo}"><div class="ico">${icon}</div><b>${title}</b><span>${sub}</span></button>`; }
-function dict(){
-  shell(`<button class="back" data-go="home">رجوع</button><h2 class="title">القاموس</h2>${gradeSelect()}<input id="search" placeholder="اكتب كلمة إنجليزية أو معنى عربي"><div id="dictList" class="list">${dictItems(wordsForGrade(selectedGrade).slice(0,50))}</div>`);
+const dictView={query:'',grade:'',savedOnly:false,limit:35};
+let dictionaryIndex=null,lastBase=null,lastCustom=null,lastCustomCount=-1;
+function buildDictionaryIndex(){
+ const list=state.customWords;
+ if(!dictionaryIndex||lastBase!==data.words||lastCustom!==list||lastCustomCount!==(list?.length??0)){
+  lastBase=data.words;lastCustom=list;lastCustomCount=list?.length??0;dictionaryIndex=DictionarySearch.index(allWords());
+ }
+ return dictionaryIndex;
 }
-function dictItems(list){
-  if(!list.length) return `<div class="empty">لا توجد نتائج</div>`;
-  return list.map(w => `<div class="card">
-    <div class="row space"><button class="btn alt ltr" data-speak="${escHtml(w.word_en)}">${escHtml(w.word_en)} 🔊</button><span class="chip">${difficulty(w)}</span></div>
+function dict(){
+ shell(`<button class="back" data-go="home">رجوع</button><h2 class="title">القاموس</h2>
+ <div class="card" id="dictTools"><label for="search">ابحث بكلمة إنجليزية أو معنى عربي</label>
+ <input id="search" type="search" value="${escHtml(dictView.query)}" autocomplete="off" dir="auto"><label for="dictGrade">نطاق الصفوف</label>
+ <select id="dictGrade"><option value="">كل الصفوف</option>${grades.map(g=>`<option value="${g}" ${g===dictView.grade?'selected':''}>${gradeName(g)}</option>`).join('')}</select>
+ <label style="display:flex;align-items:center;gap:10px;min-height:44px"><input id="dictSaved" type="checkbox" style="width:24px;height:24px;margin:0" ${dictView.savedOnly?'checked':''}> محفوظاتي فقط</label></div>
+ <button type="button" id="dictExportReview" class="btn alt">تنزيل المحفوظ من النتائج للمراجعة</button><p class="muted">يمكن استيراد الملف من «مجموعاتي الخاصة» في كلماتي الإنجليزية.</p><p id="dictCount" role="status"></p><div id="dictList" class="list"></div>
+ <button type="button" class="btn alt hidden" id="dictMore">تحميل المزيد</button>`);
+ filterDict(dictView.query);
+}
+function dictItems(list,{controls=false,saved={}}={}){
+ if(!list.length) return '<div class="empty">لا توجد نتائج مطابقة</div>';
+ return list.map(w => `<div class="card">
+    <div class="row space"><button class="btn alt ltr" data-speak="${escHtml(w.word_en)}">${escHtml(w.word_en)} 🔊</button><span class="chip">${controls?escHtml(gradeName(String(w.grade))):difficulty(w)}</span></div>
     <button class="btn" style="margin-top:10px" data-toggle-next>إظهار المعنى</button>
     <div class="meaning hidden">${escHtml(w.meaning_ar)}</div>
+    ${controls?`<button type="button" class="btn alt" style="margin-top:8px" data-dict-save="${escHtml(w.id)}" aria-pressed="${saved[String(w.id)]===true}">${saved[String(w.id)]===true?'محفوظة ✓':'حفظ الكلمة'}</button>`:''}
   </div>`).join('');
 }
 function filterDict(value){
-  const s = value.toLowerCase().trim();
-  const arr = wordsForGrade(selectedGrade).filter(w => String(w.word_en).toLowerCase().includes(s) || String(w.meaning_ar).includes(value)).slice(0,70);
-  document.getElementById('dictList').innerHTML = dictItems(arr);
+ const node=document.getElementById('dictList');if(!node)return;
+ dictView.query=value;
+ const saved=currentProfile().savedWords??{}, hits=DictionarySearch.search(buildDictionaryIndex(),{...dictView,saved});
+ node.innerHTML=dictItems(hits.results,{controls:true,saved});
+ document.getElementById('dictCount').textContent=`عرض ${hits.results.length} من ${hits.total} نتيجة`;
+ document.getElementById('dictMore').classList.toggle('hidden',hits.results.length>=hits.total);
+}
+function exportSavedReview(){
+ try{
+  const saved=currentProfile().savedWords??{};
+  const results=DictionarySearch.search(buildDictionaryIndex(),{...dictView,saved,savedOnly:true,limit:501});
+  const payload=DictionarySearch.reviewDeck(results.results);
+  const url=URL.createObjectURL(new Blob([JSON.stringify(payload)],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;link.download='qamoosi-review-deck.json';document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+ }catch(e){toast(e?.message||'تعذّر إنشاء الملف.');}
+}
+function toggleSavedWord(id,button){
+ if(!allWords().some(w=>String(w.id)===id))return;
+ const profile=currentProfile(),old=profile.savedWords,next={...old};
+ if(next[id]===true)delete next[id];else Object.defineProperty(next,id,{value:true,enumerable:true,writable:true,configurable:true});
+ profile.savedWords=next;
+ try{saveState()}catch{profile.savedWords=old;toast('تعذّر حفظ الكلمة على الجهاز.');return;}
+ if(dictView.savedOnly){filterDict(dictView.query);document.getElementById('dictSaved')?.focus();}
+ else{button.setAttribute('aria-pressed',String(next[id]===true));button.textContent=next[id]===true?'محفوظة ✓':'حفظ الكلمة';}
 }
 function cards(){
   const arr = wordsForGrade(selectedGrade);
@@ -188,6 +227,9 @@ function contact(){ shell(`<button class="back" data-go="home">رجوع</button>
 
 document.addEventListener('click', e => {
   const el = e.target.closest('button,[data-speak],[data-go],a'); if(!el) return;
+  if(el.id==='dictExportReview'){exportSavedReview();return;}
+  if(el.id==='dictMore'){const shown=document.getElementById('dictList').children.length;dictView.limit+=35;filterDict(dictView.query);document.getElementById('dictList').children[shown]?.querySelector('button')?.focus();return;}
+  if(el.dataset.dictSave){toggleSavedWord(el.dataset.dictSave,el);return;}
   if(el.dataset.go){ go(el.dataset.go); return; }
   if(el.dataset.speak){ speak(el.dataset.speak); return; }
   if(el.hasAttribute('data-toggle-next')){ play('pop'); const n = el.nextElementSibling; if(n) n.classList.toggle('hidden'); return; }
@@ -204,7 +246,7 @@ document.addEventListener('click', e => {
   if(el.hasAttribute('data-toggle-sound')){ state.sound = !state.sound; saveState(); play(); render(); return; }
   if(el.hasAttribute('data-update-json')){ updateWords(); return; }
 });
-document.addEventListener('input', e => { if(e.target.id === 'search') filterDict(e.target.value); });
-document.addEventListener('change', e => { if(e.target.id === 'gradeSelect'){ selectedGrade = e.target.value; cardIndex = 0; quiz = null; play(); render(); } });
+document.addEventListener('input', e => { if(e.target.id === 'search'){dictView.limit=35;filterDict(e.target.value);} });
+document.addEventListener('change', e => { if(e.target.id==='dictGrade'||e.target.id==='dictSaved'){dictView.grade=document.getElementById('dictGrade').value;dictView.savedOnly=document.getElementById('dictSaved').checked;dictView.limit=35;filterDict(dictView.query);return;} if(e.target.id === 'gradeSelect'){ selectedGrade = e.target.value; cardIndex = 0; quiz = null; play(); render(); } });
 
 init();

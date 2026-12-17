@@ -15,7 +15,7 @@
     const storage = {};
     for (let i = 0; i < localStorage.length; i += 1) {
       const key = localStorage.key(i);
-      if (key) storage[key] = localStorage.getItem(key);
+      if (DictionarySearch.ownStorageKey(key)) storage[key] = localStorage.getItem(key);
     }
     return storage;
   }
@@ -114,7 +114,7 @@
     if (!payload.localStorage || typeof payload.localStorage !== 'object') throw new Error('ملف النسخة الاحتياطية ناقص أو تالف.');
     const key = payload.appStoreKey || APP_STORE;
     const appRaw = payload.localStorage[key];
-    if (!appRaw || !safeParse(appRaw)) throw new Error('لم يتم العثور على بيانات التطبيق داخل الملف.');
+    if (key !== APP_STORE || !appRaw || !safeParse(appRaw)) throw new Error('لم يتم العثور على بيانات التطبيق داخل الملف.');
     return key;
   }
 
@@ -147,7 +147,8 @@
         points: Math.max(Number(old.points || 0), Number(p.points || 0)),
         mastered: mergeMaps(old.mastered, p.mastered),
         wrong: mergeMaps(old.wrong, p.wrong),
-        hard: mergeMaps(old.hard, p.hard)
+        hard: mergeMaps(old.hard, p.hard),
+        savedWords: mergeMaps(old.savedWords, p.savedWords)
       });
     });
     result.profiles = Array.from(profileMap.values()).slice(0, 3);
@@ -160,7 +161,7 @@
     const importedStorage = payload.localStorage;
 
     if (mode === 'replace') {
-      Object.keys(importedStorage).forEach(key => localStorage.setItem(key, importedStorage[key]));
+      Object.keys(importedStorage).filter(key => DictionarySearch.ownStorageKey(key)).forEach(key => localStorage.setItem(key, importedStorage[key]));
       if (importedKey !== APP_STORE && importedStorage[importedKey]) {
         localStorage.setItem(APP_STORE, importedStorage[importedKey]);
       }

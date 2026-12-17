@@ -1,10 +1,10 @@
 'use strict';
-const CACHE='qamoosi-pwa-v19';
+const CACHE='qamoosi-pwa-v20';
 const PREFIX='qamoosi-pwa-';
 const scope=self.registration.scope;
 const ASSETS=['./','./index.html','./styles.css?v=16','./excel-import.css?v=16',
- './backup-tools.css?v=16','./qamoosi-v340-crossplatform.css?v=340','./app.js?v=16',
- './v2-learning.js?v=16','./excel-import-v14.js?v=16','./backup-tools.js?v=16',
+ './backup-tools.css?v=16','./qamoosi-v340-crossplatform.css?v=340','./dictionary-search.js?v=1','./app.js?v=17',
+ './v2-learning.js?v=16','./excel-import-v14.js?v=16','./backup-tools.js?v=17',
  './import-refresh.js?v=16','./ios-fixes.js?v=16','./sentence-display-v15.js?v=16',
  './qamoosi-v340-crossplatform.js?v=340','./manifest.webmanifest','./assets/data/words.json',
  './icons/icon-192.svg','./icons/icon-512.svg'];
