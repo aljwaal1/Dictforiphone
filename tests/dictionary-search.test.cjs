@@ -13,10 +13,9 @@ test('saved words and pagination compose with current grade without mutating the
  a.equal(o.total,2);a.equal(o.results.length,1);a.equal(s.search(i,{savedOnly:true,saved:{'2':true},grade:'8'}).total,0);
  a.equal(data[1].meaning_ar,'مُخَيَّم');
 });
-test('backup excludes any key outside the dictionary allowlist; saved words merge by profile',()=>{
+test('backup excludes any key outside the dictionary allowlist',()=>{
  const src=fs.readFileSync('backup-tools.js','utf8');
  a.match(src,/ownStorageKey\(key\)/);
- a.match(src,/savedWords: mergeMaps\(old.savedWords, p.savedWords\)/);
  a.equal(s.ownStorageKey('repetdic.custom-decks.v1'),false);
  a.equal(s.ownStorageKey('qamoosi_school_pwa_v2'),true);
  a.equal(s.ownStorageKey('qamoosi_generic_secret'),false);

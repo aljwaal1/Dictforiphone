@@ -118,41 +118,74 @@
     return key;
   }
 
-  function mergeMaps(current = {}, incoming = {}) {
-    return { ...current, ...incoming };
+  function mergeMaps(current = {}, incoming = {}, aliases, combine) {
+    const merged = new Map(Object.entries(current || {}));
+    for (const [id, value] of Object.entries(incoming || {})) {
+      const canonical = aliases.get(id) || id;
+      merged.set(canonical, merged.has(canonical) ? combine(merged.get(canonical), value) : value);
+    }
+    return Object.fromEntries(merged);
   }
 
   function wordKey(word) {
-    return `${String(word.word_en || '').trim().toLowerCase()}|${String(word.grade || '').trim()}`;
+    return JSON.stringify([String(word.grade ?? '').trim(),
+      String(word.word_en ?? '').trim().toLowerCase(), String(word.meaning_ar ?? '').trim()]);
   }
 
   function mergeAppState(current, incoming) {
     const result = { ...current, ...incoming };
     const currentWords = Array.isArray(current.customWords) ? current.customWords : [];
     const incomingWords = Array.isArray(incoming.customWords) ? incoming.customWords : [];
-    const wordMap = new Map();
-    [...currentWords, ...incomingWords].forEach(word => wordMap.set(wordKey(word), word));
-    result.customWords = Array.from(wordMap.values());
+    const known = new Map(), identities = new Map(), aliases = new Map();
+    result.customWords = [...currentWords];
+    for (const word of currentWords) {
+      if (!word || word.id == null || !String(word.id)) throw new Error('توجد كلمة بلا معرّف في البيانات الحالية.');
+      const key = wordKey(word), id = String(word.id);
+      if (!known.has(key)) known.set(key, id);
+      if (identities.has(id) && identities.get(id) !== key) throw new Error('تعارض معرّف كلمتين في البيانات الحالية.');
+      identities.set(id, key);
+    }
+    for (const word of incomingWords) {
+      if (!word || word.id == null || !String(word.id)) throw new Error('توجد كلمة بلا معرّف في النسخة الاحتياطية.');
+      const key = wordKey(word), id = String(word.id);
+      if (identities.has(id)) {
+        if (identities.get(id) !== key) throw new Error('تعارض معرّف كلمتين. لم تتغيّر البيانات الحالية.');
+        continue;
+      }
+      identities.set(id, key);
+      if (known.has(key)) aliases.set(id, known.get(key));
+      else {
+        known.set(key, id);
+        result.customWords.push(word);
+      }
+    }
 
     const currentProfiles = Array.isArray(current.profiles) ? current.profiles : [];
     const incomingProfiles = Array.isArray(incoming.profiles) ? incoming.profiles : [];
     const profileMap = new Map();
-    currentProfiles.forEach(p => profileMap.set(p.name || `profile-${profileMap.size}`, { ...p }));
-    incomingProfiles.forEach(p => {
-      const name = p.name || `profile-${profileMap.size}`;
+    const profileKey = (p,i) => p.name || `profile-${i}`;
+    const trueWins = (a,b) => a || b;
+    const max = (a,b) => Math.max(Number(a || 0), Number(b || 0));
+    currentProfiles.forEach((p,i) => profileMap.set(profileKey(p,i), { ...p }));
+    incomingProfiles.forEach((p,i) => {
+      const name = profileKey(p,i);
       const old = profileMap.get(name) || {};
       profileMap.set(name, {
         ...old,
         ...p,
-        points: Math.max(Number(old.points || 0), Number(p.points || 0)),
-        mastered: mergeMaps(old.mastered, p.mastered),
-        wrong: mergeMaps(old.wrong, p.wrong),
-        hard: mergeMaps(old.hard, p.hard),
-        savedWords: mergeMaps(old.savedWords, p.savedWords)
+        points: max(old.points, p.points),
+        mastered: mergeMaps(old.mastered, p.mastered, aliases, trueWins),
+        wrong: mergeMaps(old.wrong, p.wrong, aliases, max),
+        hard: mergeMaps(old.hard, p.hard, aliases, trueWins),
+        savedWords: mergeMaps(old.savedWords, p.savedWords, aliases, trueWins)
       });
     });
-    result.profiles = Array.from(profileMap.values()).slice(0, 3);
-    result.profile = Math.min(Number(incoming.profile || 0), Math.max(0, result.profiles.length - 1));
+    if (profileMap.size > 3) throw new Error('الدمج يتجاوز الحد المسموح: 3 ملفات مستخدمين. لم تتغيّر البيانات الحالية.');
+    result.profiles = Array.from(profileMap.values());
+    const selectedIncoming = incomingProfiles[Number(incoming.profile || 0)];
+    result.profile = selectedIncoming
+      ? Array.from(profileMap.keys()).indexOf(profileKey(selectedIncoming, Number(incoming.profile || 0)))
+      : Math.min(Number(current.profile || 0), Math.max(0, result.profiles.length - 1));
     return result;
   }
 

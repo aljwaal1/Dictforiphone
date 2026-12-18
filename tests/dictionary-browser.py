@@ -47,6 +47,27 @@ with sync_playwright() as p,tempfile.TemporaryDirectory() as tmp:
   with page.expect_download() as backup: page.locator('[data-export-backup]').click()
   backupfile=Path(tmp)/'full.json';backup.value.save_as(backupfile)
   assert 'DO NOT EXPORT' not in backupfile.read_text()
+  # Merging another phone's backup must not strand a favorite under its old ID.
+  messages=[]
+  def on_dialog(dialog):
+   messages.append(dialog.message)
+   dialog.accept()
+  page.on('dialog',on_dialog)
+  key='qamoosi_school_pwa_v2'
+  imported={'profile':0,'profiles':[{'name':'First','points':20,'mastered':{'other-id':True}}],
+            'customWords':[{'id':'other-id','grade':'8','word_en':'auditmemo','meaning_ar':'أَثَـرٌ اِخْتِباريّ'}]}
+  backup_payload={'format':'qamoosi-school-backup','appStoreKey':key,'localStorage':{key:json.dumps(imported)}}
+  backupfile.write_text(json.dumps(backup_payload))
+  page.locator('[data-backup-file]').set_input_files(str(backupfile))
+  with page.expect_event('load'):
+   page.locator('[data-restore-mode="merge"]').click()
+  page.locator('.nav [data-go="dict"]').click()
+  page.locator('#dictSaved').check()
+  expect(word).to_be_visible()
+  state=page.evaluate('(key)=>JSON.parse(localStorage.getItem(key))',key)
+  assert state['profiles'][0]['mastered']['custom-test'] is True
+  assert state['profiles'][0]['points']==31 and len(state['customWords'])==1
+  assert any('بنجاح' in message for message in messages), messages
   assert not errors,errors
   c.close()
   fresh=b.new_context();review=fresh.new_page()
