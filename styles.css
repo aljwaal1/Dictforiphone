@@ -22,3 +22,5 @@ button:focus-visible,.tile:focus-visible,input:focus-visible,select:focus-visibl
 #dictClear:disabled{opacity:.6}
 #dictSearchHint{margin-block:.5rem}
 .dict-action{margin-top:.5rem}
+
+.saved-review-entry{margin-block:1rem}.saved-review-card .word{overflow-wrap:anywhere;min-width:0}.saved-review-card .row{flex-wrap:wrap;gap:.75rem}.saved-review-card button,.saved-review-entry button{min-height:44px}.saved-review-card [data-toggle-next]{margin-block:.8rem}.saved-review-card .meaning{margin-block-end:1rem}
