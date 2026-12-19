@@ -15,3 +15,10 @@ button:focus-visible,.tile:focus-visible,input:focus-visible,select:focus-visibl
 .btn.red:focus-visible{outline-color:rgba(239,68,68,.35)}
 @media(hover:hover){button:hover:not(:disabled),.tile:hover{filter:brightness(.985)}}
 @media(min-width:650px){.grid{grid-template-columns:repeat(3,1fr)}}
+
+.dict-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+#dictTools .dict-search-row #search,#dictClear{min-height:44px;min-width:0;box-sizing:border-box;margin:0}
+#dictTools .dict-search-row #search{width:100%;font-size:16px}
+#dictClear:disabled{opacity:.6}
+#dictSearchHint{margin-block:.5rem}
+.dict-action{margin-top:.5rem}

@@ -125,7 +125,9 @@ function buildDictionaryIndex(){
 function dict(){
  shell(`<button class="back" data-go="home">رجوع</button><h2 class="title">القاموس</h2>
  <div class="card" id="dictTools"><label for="search">ابحث بكلمة إنجليزية أو معنى عربي</label>
- <input id="search" type="search" value="${escHtml(dictView.query)}" autocomplete="off" dir="auto"><label for="dictGrade">نطاق الصفوف</label>
+ <div class="dict-search-row"><input id="search" type="search" value="${escHtml(dictView.query)}" maxlength="120" autocomplete="off" dir="auto" enterkeyhint="search" aria-controls="dictList" aria-describedby="dictSearchHint">
+ <button id="dictClear" class="btn alt" type="button">مسح</button></div>
+ <p class="muted" id="dictSearchHint">يمكنك الجمع بين كلمة إنجليزية ومعناها العربي.</p><label for="dictGrade">نطاق الصفوف</label>
  <select id="dictGrade"><option value="">كل الصفوف</option>${grades.map(g=>`<option value="${g}" ${g===dictView.grade?'selected':''}>${gradeName(g)}</option>`).join('')}</select>
  <label style="display:flex;align-items:center;gap:10px;min-height:44px"><input id="dictSaved" type="checkbox" style="width:24px;height:24px;margin:0" ${dictView.savedOnly?'checked':''}> محفوظاتي فقط</label></div>
  <button type="button" id="dictExportReview" class="btn alt">تنزيل المحفوظ من النتائج للمراجعة</button><p class="muted">يمكن استيراد الملف من «مجموعاتي الخاصة» في كلماتي الإنجليزية.</p><p id="dictCount" role="status"></p><div id="dictList" class="list"></div>
@@ -145,7 +147,8 @@ function filterDict(value){
  const node=document.getElementById('dictList');if(!node)return;
  dictView.query=value;
  const saved=currentProfile().savedWords??{}, hits=DictionarySearch.search(buildDictionaryIndex(),{...dictView,saved});
- node.innerHTML=dictItems(hits.results,{controls:true,saved});
+ node.replaceChildren(DictionarySearch.resultCards(document,hits.results,{saved,gradeName}));
+ document.getElementById('dictClear').disabled=!value;
  document.getElementById('dictCount').textContent=`عرض ${hits.results.length} من ${hits.total} نتيجة`;
  document.getElementById('dictMore').classList.toggle('hidden',hits.results.length>=hits.total);
 }
@@ -227,12 +230,13 @@ function contact(){ shell(`<button class="back" data-go="home">رجوع</button>
 
 document.addEventListener('click', e => {
   const el = e.target.closest('button,[data-speak],[data-go],a'); if(!el) return;
+  if(el.id==='dictClear'){const input=document.getElementById('search');input.value='';dictView.limit=35;filterDict('');input.focus();return;}
   if(el.id==='dictExportReview'){exportSavedReview();return;}
   if(el.id==='dictMore'){const shown=document.getElementById('dictList').children.length;dictView.limit+=35;filterDict(dictView.query);document.getElementById('dictList').children[shown]?.querySelector('button')?.focus();return;}
   if(el.dataset.dictSave){toggleSavedWord(el.dataset.dictSave,el);return;}
   if(el.dataset.go){ go(el.dataset.go); return; }
   if(el.dataset.speak){ speak(el.dataset.speak); return; }
-  if(el.hasAttribute('data-toggle-next')){ play('pop'); const n = el.nextElementSibling; if(n) n.classList.toggle('hidden'); return; }
+  if(el.hasAttribute('data-toggle-next')){ play('pop'); const n = el.nextElementSibling; if(n){ const hidden=n.classList.toggle('hidden'); if(el.hasAttribute('aria-expanded'))el.setAttribute('aria-expanded',String(!hidden)); } return; }
   if(el.dataset.card === 'prev'){ cardIndex = Math.max(0, cardIndex - 1); play(); render(); return; }
   if(el.dataset.card === 'next'){ cardIndex++; play(); render(); return; }
   if(el.dataset.master){ markMastered(el.dataset.master); cardIndex++; render(); return; }
@@ -246,7 +250,10 @@ document.addEventListener('click', e => {
   if(el.hasAttribute('data-toggle-sound')){ state.sound = !state.sound; saveState(); play(); render(); return; }
   if(el.hasAttribute('data-update-json')){ updateWords(); return; }
 });
-document.addEventListener('input', e => { if(e.target.id === 'search'){dictView.limit=35;filterDict(e.target.value);} });
+function dictionaryInput(target){dictView.limit=35;filterDict(target.value);}
+document.addEventListener('input', e => { if(e.target.id==='search'&&!e.isComposing)dictionaryInput(e.target); });
+document.addEventListener('compositionend', e => { if(e.target.id==='search')dictionaryInput(e.target); });
+document.addEventListener('keydown', e => { if(e.target.id==='search'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();dictionaryInput(e.target);e.target.blur();} });
 document.addEventListener('change', e => { if(e.target.id==='dictGrade'||e.target.id==='dictSaved'){dictView.grade=document.getElementById('dictGrade').value;dictView.savedOnly=document.getElementById('dictSaved').checked;dictView.limit=35;filterDict(dictView.query);return;} if(e.target.id === 'gradeSelect'){ selectedGrade = e.target.value; cardIndex = 0; quiz = null; play(); render(); } });
 
 init();

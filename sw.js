@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='qamoosi-pwa-v22-ios-foundation';
+const CACHE='qamoosi-pwa-v23-ios-bilingual-search';
 const PREFIX='qamoosi-pwa-';
 const scope=self.registration.scope;
 const ASSETS=['./explapp-base.v1.css','./explapp-ios.v1.css','./explapp-ui.v1.mjs','./','./index.html','./styles.css?v=16','./excel-import.css?v=16',
