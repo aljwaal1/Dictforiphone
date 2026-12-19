@@ -102,6 +102,7 @@ function gradeSelect(){ return `<select id="gradeSelect">${grades.map(g => `<opt
 function home(){
   const p = currentProfile();
   shell(`<div class="hero"><h1>قاموسي المدرسي</h1><p>مرحباً ${escHtml(p.name)} — المنهاج الأردني — ${allWords().length} كلمة</p></div>
+  <div class="card"><button type="button" class="btn" data-explapp-reminder data-reminder-title="مراجعة الكلمات في قاموسي">تذكير بالتقويم أو المنبّه</button></div>
   <div class="grid">
     ${tile('dict','🔎','القاموس','بحث ونطق ومعنى')}
     ${tile('cards','🃏','البطاقات','تعلم كلمة كلمة')}

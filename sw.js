@@ -1,9 +1,9 @@
 'use strict';
-const CACHE='qamoosi-pwa-v24-saved-review';
+const CACHE='qamoosi-pwa-v25-ios-reminders';
 const PREFIX='qamoosi-pwa-';
 const scope=self.registration.scope;
-const ASSETS=['./explapp-base.v1.css','./explapp-ios.v1.css','./explapp-ui.v1.mjs','./','./index.html','./styles.css?v=17','./excel-import.css?v=16',
- './backup-tools.css?v=16','./qamoosi-v340-crossplatform.css?v=340','./dictionary-search.js?v=1','./app.js?v=18',
+const ASSETS=['./explapp-reminders.css','./explapp-reminders.js','./explapp-base.v1.css','./explapp-ios.v1.css','./explapp-ui.v1.mjs','./','./index.html','./styles.css?v=17','./excel-import.css?v=16',
+ './backup-tools.css?v=16','./qamoosi-v340-crossplatform.css?v=340','./dictionary-search.js?v=1','./app.js?v=19',
  './v2-learning.js?v=16','./excel-import-v14.js?v=16','./backup-tools.js?v=18',
  './import-refresh.js?v=16','./ios-fixes.js?v=16','./sentence-display-v15.js?v=16',
  './qamoosi-v340-crossplatform.js?v=340','./manifest.webmanifest','./assets/data/words.json',

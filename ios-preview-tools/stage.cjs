@@ -13,6 +13,8 @@ const PUBLIC=Object.freeze([
   "excel-import.css",
   "explapp-base.v1.css",
   "explapp-ios.v1.css",
+  "explapp-reminders.css",
+  "explapp-reminders.js",
   "explapp-ui.v1.mjs",
   "icons/icon-192.svg",
   "icons/icon-512.svg",
